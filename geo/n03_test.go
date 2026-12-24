@@ -451,7 +451,7 @@ func TestReadN03FullZIP(t *testing.T) {
 	for _, f := range features {
 		visit(f.(map[string]any)["geometry"].(map[string]any)["coordinates"])
 	}
-	if len(features) != 37 || maxDigits < 10 || maxDigits > 15 {
+	if len(features) != 37 || maxDigits != 15 {
 		t.Fatalf("features=%d max decimal places=%d", len(features), maxDigits)
 	}
 	point := rationalPoint("36.3895", "139.0634")

@@ -1,11 +1,11 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <ksj:Dataset gml:id="G04Dataset" xmlns:ksj="http://nlftp.mlit.go.jp/ksj/schemas/ksj-app" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://nlftp.mlit.go.jp/ksj/schemas/ksj-app KsjAppSchema-G04c-v2_1.xsd">
-	<gml:description>国土数値情報 標高・傾斜度メッシュ インスタンス文書</gml:description>
+	<gml:description>synthetic: 試験用の合成データ（値は架空）</gml:description>
 	<!-- データ提供範囲 -->
 	<gml:boundedBy>
 		<gml:EnvelopeWithTimePeriod srsName="JGD2000 / (B, L)" frame="GC / JST">
-			<gml:lowerCorner>36.00000000 139.00000000</gml:lowerCorner>
-			<gml:upperCorner>36.66666667 140.00000000</gml:upperCorner>
+			<gml:lowerCorner>36.0 139.0</gml:lowerCorner>
+			<gml:upperCorner>36.7 140.0</gml:upperCorner>
 			<gml:beginPosition indeterminatePosition="unknown" />
 			<gml:endPosition indeterminatePosition="unknown" />
 		</gml:EnvelopeWithTimePeriod>
@@ -42,7 +42,7 @@
 			<gml:DataBlock>
 				<gml:rangeParameters xlink:href="#recordType" />
 				<gml:tupleList>
-543900013,293.4,363.8,243.1,0,7.7,3,4.4,1,5.4
+543900013,111.1,155.5,88.8,0,12.3,2,1.1,4,6.6
 				</gml:tupleList>
 			</gml:DataBlock>
 		</gml:rangeSet>
@@ -60,8 +60,8 @@
 			<gml:DataBlock>
 				<gml:rangeParameters xlink:href="#recordType" />
 				<gml:tupleList>
-543900041,338.4,373.2,273.8,0,8.4,8,2.8,1,5.4
-543900042,331.6,371.1,283.2,0,10.5,3,0.8,1,4.7
+543900041,222.2,255.5,199.9,0,14.4,6,2.2,5,7.8
+543900042,123.5,144.4,101.1,0,9.9,7,0.6,3,3.3
 				</gml:tupleList>
 			</gml:DataBlock>
 		</gml:rangeSet>

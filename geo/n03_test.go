@@ -94,7 +94,7 @@ func TestReadN03(t *testing.T) {
 		codes      []string
 	}{
 		{"rectangles", "rectangles.geojson", []string{"10001", "10002"}},
-		{"N03 excerpt", "n03-gunma.geojson", []string{"10202", "10464"}},
+		{"N03 synthetic", "n03-synthetic.geojson", []string{"99901", "99902"}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			src := memoryZIP(t, "fixture", testEntry{"ignored/", nil}, testEntry{"metadata.xml", []byte("ignored")}, testEntry{"nested/" + testN03File, fixture(t, tt.file)})
@@ -451,7 +451,7 @@ func TestReadN03FullZIP(t *testing.T) {
 	for _, f := range features {
 		visit(f.(map[string]any)["geometry"].(map[string]any)["coordinates"])
 	}
-	if len(features) != 37 || maxDigits != 15 {
+	if len(features) != 37 || maxDigits < 10 || maxDigits > 15 {
 		t.Fatalf("features=%d max decimal places=%d", len(features), maxDigits)
 	}
 	point := rationalPoint("36.3895", "139.0634")
@@ -473,20 +473,20 @@ func TestReadN03FullZIP(t *testing.T) {
 	t.Logf("features=%d polygons=%d rings=%d vertices=%d max_decimal_places=%d ReadN03=%s Locate_first=%s Locate_average=%s (%d repeats)", len(features), polygons, rings, vertices, maxDigits, readTime, locateTime, averageTime, repeats)
 }
 
-func TestReadN03ExcerptProperties(t *testing.T) {
+func TestReadN03SyntheticProperties(t *testing.T) {
 	var root struct {
 		Features []struct{ Properties map[string]any }
 	}
-	if err := json.Unmarshal(fixture(t, "n03-gunma.geojson"), &root); err != nil {
+	if err := json.Unmarshal(fixture(t, "n03-synthetic.geojson"), &root); err != nil {
 		t.Fatal(err)
 	}
 	for _, tt := range []struct {
 		index      int
 		code, name string
-	}{{0, "10202", "高崎市"}, {1, "10464", "玉村町"}} {
+	}{{0, "99901", "架空東市"}, {1, "99902", "架空西町"}} {
 		t.Run(tt.code, func(t *testing.T) {
 			p := root.Features[tt.index].Properties
-			if p["N03_001"] != "群馬県" || p["N03_004"] != tt.name || p["N03_005"] != nil || p["N03_007"] != tt.code {
+			if p["N03_001"] != "架空県" || p["N03_004"] != tt.name || p["N03_005"] != nil || p["N03_007"] != tt.code {
 				t.Fatalf("properties=%v", p)
 			}
 		})

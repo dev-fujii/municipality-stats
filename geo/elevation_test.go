@@ -19,6 +19,9 @@ import (
 
 const testElevationFile = "G04-c-11_5439-jgd.xml"
 
+// ZIP 内の名前は配布物の形式に合わせ、手元のファイル名は実データと区別する。
+const elevationFixture = "elevation-synthetic.xml"
+
 func elevationSource(t testing.TB, data []byte) ZIPSource {
 	t.Helper()
 	return memoryZIP(t, "elevation", testEntry{testElevationFile, data})
@@ -49,11 +52,11 @@ func elevationLine(data []byte, marker string) int {
 }
 
 func TestReadElevation(t *testing.T) {
-	raw := fixture(t, testElevationFile)
+	raw := fixture(t, elevationFixture)
 	rowStart := bytes.Index(raw, []byte("543900041,"))
 	tail := bytes.SplitN(raw[rowStart:], []byte{'\n'}, 3)
 	reversed := append(bytes.Clone(raw[:rowStart]), bytes.Join([][]byte{tail[1], tail[0], tail[2]}, []byte{'\n'})...)
-	want := []ElevationCell{{"543900013", big.NewRat(2934, 10)}, {"543900041", big.NewRat(3384, 10)}, {"543900042", big.NewRat(3316, 10)}}
+	want := []ElevationCell{{"543900013", big.NewRat(1111, 10)}, {"543900041", big.NewRat(2222, 10)}, {"543900042", big.NewRat(1235, 10)}}
 	for _, tt := range []struct {
 		name string
 		data []byte
@@ -89,7 +92,7 @@ func TestReadElevation(t *testing.T) {
 		{"unknown", nil},
 	} {
 		t.Run(tt.value, func(t *testing.T) {
-			data := bytes.Replace(raw, []byte("543900013,293.4,"), []byte("543900013,"+tt.value+","), 1)
+			data := bytes.Replace(raw, []byte("543900013,111.1,"), []byte("543900013,"+tt.value+","), 1)
 			cells, err := ReadElevation([]ZIPSource{elevationSource(t, data)})
 			if err != nil || len(cells) != 3 || cells[0].MeshCode != "543900013" || (cells[0].Meters == nil) != (tt.want == nil) ||
 				(tt.want != nil && cells[0].Meters.Cmp(tt.want) != 0) {
@@ -98,14 +101,14 @@ func TestReadElevation(t *testing.T) {
 		})
 	}
 	t.Run("unused columns", func(t *testing.T) {
-		data := bytes.Replace(raw, []byte("363.8,243.1,0,7.7,3,4.4,1,5.4"), []byte("X,,NaN,Inf,unknown,-,?,"), 1)
+		data := bytes.Replace(raw, []byte("155.5,88.8,0,12.3,2,1.1,4,6.6"), []byte("X,,NaN,Inf,unknown,-,?,"), 1)
 		cells, err := ReadElevation([]ZIPSource{elevationSource(t, data)})
 		if err != nil || !reflect.DeepEqual(cells, want) {
 			t.Fatalf("cells=%v error=%v", cells, err)
 		}
 	})
 	t.Run("independent rationals", func(t *testing.T) {
-		data := bytes.ReplaceAll(raw, []byte("331.6"), []byte("338.4"))
+		data := bytes.ReplaceAll(raw, []byte("123.5"), []byte("222.2"))
 		src := elevationSource(t, data)
 		first, err := ReadElevation([]ZIPSource{src})
 		if err != nil {
@@ -120,11 +123,11 @@ func TestReadElevation(t *testing.T) {
 }
 
 func TestReadElevationInvalidRows(t *testing.T) {
-	raw := fixture(t, testElevationFile)
+	raw := fixture(t, elevationFixture)
 	for _, tt := range []struct {
 		name, old, replacement, field, key string
 	}{
-		{"short columns", "543900013,293.4,", "543900013,", "tupleList", "543900013"},
+		{"short columns", "543900013,111.1,", "543900013,", "tupleList", "543900013"},
 		{"long columns", "543900013,", "543900013,extra,", "tupleList", "543900013"},
 		{"internal blank line", "543900042,", "\n543900042,", "tupleList", ""},
 		{"short mesh", "543900013", "54390013", "MeshCode", "54390013"},
@@ -151,14 +154,14 @@ func TestReadElevationInvalidRows(t *testing.T) {
 	}
 	for _, value := range []string{"", " ", " 1", "1 ", "+", "-", ".5", "1.", "1e2", "1E-2", "NaN", "Inf", "+Inf", "-Inf", "UNKNOWN", "Unknown", "1/2", "0x10", "１", "1_000", "1..0"} {
 		t.Run("elevation "+value, func(t *testing.T) {
-			data := bytes.Replace(raw, []byte("543900013,293.4,"), []byte("543900013,"+value+","), 1)
+			data := bytes.Replace(raw, []byte("543900013,111.1,"), []byte("543900013,"+value+","), 1)
 			elevationFailure(t, []ZIPSource{elevationSource(t, data)}, ErrInvalidFormat, "elevation", testElevationFile, "Meters", "543900013", elevationLine(data, "543900013"))
 		})
 	}
 }
 
 func TestReadElevationStructure(t *testing.T) {
-	raw := fixture(t, testElevationFile)
+	raw := fixture(t, elevationFixture)
 	for _, tt := range []struct {
 		name, old, replacement, field string
 	}{
@@ -198,7 +201,7 @@ func TestReadElevationStructure(t *testing.T) {
 		{"invalid parent", ">54390001<", ">54398001<", "tertiaryMeshCode"},
 		{"duplicate parent", "</ksj:tertiaryMeshCode>", "</ksj:tertiaryMeshCode><ksj:tertiaryMeshCode>54390001</ksj:tertiaryMeshCode>", "tertiaryMeshCode"},
 		{"nested scalar", ">54390001<", "><ksj:code>54390001</ksj:code><", "tertiaryMeshCode"},
-		{"empty tuple", "543900013,293.4,363.8,243.1,0,7.7,3,4.4,1,5.4", "", "tupleList"},
+		{"empty tuple", "543900013,111.1,155.5,88.8,0,12.3,2,1.1,4,6.6", "", "tupleList"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			if !bytes.Contains(raw, []byte(tt.old)) {
@@ -236,7 +239,7 @@ func TestReadElevationStructure(t *testing.T) {
 }
 
 func TestReadElevationMultipleZIPs(t *testing.T) {
-	raw := fixture(t, testElevationFile)
+	raw := fixture(t, elevationFixture)
 	first := elevationSource(t, raw)
 	second := memoryZIP(t, "second", testEntry{"G04-c-11_5440-jgd.xml", bytes.ReplaceAll(raw, []byte("5439"), []byte("5440"))})
 	var previous []ElevationCell
@@ -255,9 +258,9 @@ func TestReadElevationMultipleZIPs(t *testing.T) {
 		}
 		previous = cells
 	}
-	for _, value := range []string{"293.4", "999", "unknown"} {
+	for _, value := range []string{"111.1", "999", "unknown"} {
 		t.Run("duplicate "+value, func(t *testing.T) {
-			duplicate := elevationSource(t, bytes.Replace(raw, []byte("293.4"), []byte(value), 1))
+			duplicate := elevationSource(t, bytes.Replace(raw, []byte("111.1"), []byte(value), 1))
 			duplicate.Name = "duplicate"
 			elevationFailure(t, []ZIPSource{first, duplicate}, ErrInvalidFormat, "duplicate", testElevationFile, "MeshCode", "543900013", elevationLine(raw, "543900013"))
 		})
@@ -268,7 +271,7 @@ func TestReadElevationMultipleZIPs(t *testing.T) {
 }
 
 func TestReadElevationDataBlocks(t *testing.T) {
-	raw := fixture(t, testElevationFile)
+	raw := fixture(t, elevationFixture)
 	for _, tt := range []struct {
 		name, parameters, tuples, field, key string
 	}{
@@ -294,7 +297,7 @@ func TestReadElevationDataBlocks(t *testing.T) {
 }
 
 func TestReadElevationArguments(t *testing.T) {
-	valid := elevationSource(t, fixture(t, testElevationFile))
+	valid := elevationSource(t, fixture(t, elevationFixture))
 	var typedNil *bytes.Reader
 	for _, sources := range [][]ZIPSource{
 		nil, {}, {valid, valid},
@@ -312,7 +315,7 @@ func TestReadElevationArguments(t *testing.T) {
 }
 
 func TestReadElevationZIP(t *testing.T) {
-	raw := fixture(t, testElevationFile)
+	raw := fixture(t, elevationFixture)
 	for _, tt := range []struct {
 		name    string
 		entries []testEntry
@@ -368,7 +371,7 @@ func TestReadElevationZIP(t *testing.T) {
 		sources := []ZIPSource{src}
 		before := slices.Clone(sources)
 		cells, err := ReadElevation(sources)
-		if err != nil || len(cells) != 3 || r.closed || !reflect.DeepEqual(sources, before) || !bytes.Equal(raw, fixture(t, testElevationFile)) {
+		if err != nil || len(cells) != 3 || r.closed || !reflect.DeepEqual(sources, before) || !bytes.Equal(raw, fixture(t, elevationFixture)) {
 			t.Fatalf("cells=%v error=%v closed=%v sources=%v", cells, err, r.closed, sources)
 		}
 	})
@@ -416,7 +419,8 @@ func TestReadElevationFullZIP(t *testing.T) {
 			high = cell.Meters
 		}
 	}
-	if len(cells) != 25600 || unknown != 0 || low == nil || high == nil || low.Cmp(big.NewRat(53, 10)) != 0 || high.Cmp(big.NewRat(18698, 10)) != 0 {
+	// 実データの値は写さず、陸地の標高としてありえる範囲だけを確かめる。
+	if len(cells) != 25600 || unknown != 0 || low == nil || high == nil || low.Cmp(high) >= 0 || low.Cmp(big.NewRat(-10, 1)) < 0 || high.Cmp(big.NewRat(4000, 1)) > 0 {
 		t.Fatalf("rows=%d unknown=%d min=%v max=%v", len(cells), unknown, low, high)
 	}
 	t.Logf("zip_sha256=%x content_sha256=%s rows=%d unknown=%d min=%s max=%s ReadElevation=%s", sha256.Sum256(data), contentHash, len(cells), unknown, low.FloatString(1), high.FloatString(1), readTime)
